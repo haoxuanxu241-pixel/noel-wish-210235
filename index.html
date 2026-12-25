@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<meta charset="utf-8">
+	<title>给老婆的一封信</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+	<style>
+		/* =====================================================
+		 * 给老婆的一封信 —— 照片聚成爱心 + 烟花彩带 + 情话灯箱
+		 * 配色：马卡龙奶油系（奶油粉 / 香槟黄 / 雾霾蓝）
+		 * ===================================================== */
+		* { box-sizing: border-box; }
+
+		html, body {
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+			font-family: "PingFang SC", "Microsoft YaHei", Helvetica, sans-serif;
+			background: linear-gradient(160deg, #ffe9f2 0%, #fff7e8 45%, #e8f4ff 100%);
+		}
+
+		/* ---------- 粒子画布（爱心 + 泡泡 + 彩带 + 烟花） ---------- */
+		#particles {
+			position: fixed;
+			inset: 0;
+			z-index: 0;
+			pointer-events: none;
+		}
+
+		/* ---------- 开场封面 ---------- */
+		#cover {
+			position: fixed;
+			inset: 0;
+			z-index: 100;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			background: linear-gradient(160deg, rgba(255, 233, 242, 0.97), rgba(255, 247, 232, 0.97) 45%, rgba(232, 244, 255, 0.97));
+			cursor: pointer;
+			transition: opacity 1s ease;
+		}
+		#cover.hide { opacity: 0; pointer-events: none; }
+
+		#cover .badge {
+			font-size: 54px;
+			margin-bottom: 14px;
+			animation: beat 1.6s ease-in-out infinite;
+			filter: drop-shadow(0 6px 14px rgba(255, 107, 157, 0.4));
+		}
+
+		#cover h1 {
+			color: #e8447c;
+			font-size: clamp(34px, 7vw, 62px);
+			margin: 0 0 18px;
+			letter-spacing: 0.14em;
+			text-shadow: 0 0 24px rgba(255, 140, 180, 0.55);
+			min-height: 1.2em;
+		}
+
+		#cover .sub {
+			color: #b57896;
+			font-size: clamp(14px, 2.4vw, 19px);
+			letter-spacing: 0.28em;
+			margin-bottom: 44px;
+			opacity: 0;
+			transition: opacity 1s ease 0.3s;
+		}
+		#cover.typed .sub { opacity: 1; }
+
+		#cover .start-btn {
+			border: 0;
+			padding: 16px 46px;
+			font-size: 19px;
+			letter-spacing: 0.2em;
+			color: #fff;
+			background: linear-gradient(135deg, #ff7ba8, #ff5c8a);
+			border-radius: 999px;
+			cursor: pointer;
+			box-shadow: 0 10px 30px rgba(255, 92, 138, 0.45);
+			opacity: 0;
+			transition: opacity 0.8s ease, transform 0.25s ease, box-shadow 0.25s ease;
+			font-family: inherit;
+		}
+		#cover.typed .start-btn { opacity: 1; animation: pop 0.6s cubic-bezier(.34, 1.56, .64, 1) both; }
+		#cover .start-btn:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 16px 36px rgba(255, 92, 138, 0.55); }
+		#cover .start-btn:active { transform: scale(0.96); }
+
+		@keyframes beat {
+			0%, 100% { transform: scale(1); }
+			50% { transform: scale(1.12); }
+		}
+		@keyframes pop {
+			from { transform: scale(0.4); opacity: 0; }
+			to { transform: scale(1); opacity: 1; }
+		}
+
+		/* ---------- 顶部横幅：彩虹标题 + 倒计时 ---------- */
+		#topBanner {
+			position: fixed;
+			top: 14px;
+			left: 0;
+			width: 100%;
+			text-align: center;
+			z-index: 6;
+			pointer-events: none;
+			opacity: 0;
+			transform: translateY(-16px);
+			transition: opacity 0.9s ease, transform 0.9s ease;
+		}
+		#topBanner.show { opacity: 1; transform: translateY(0); }
+
+		.loveTitle {
+			font-size: clamp(22px, 4vw, 36px);
+			font-weight: 800;
+			letter-spacing: 0.3em;
+			margin-bottom: 6px;
+			background: linear-gradient(90deg, #ff5c8a, #ffaa4a, #ffe74a, #5ad86a, #4ac8ff, #7a6aff, #ff5c8a);
+			background-size: 300% 100%;
+			-webkit-background-clip: text;
+			background-clip: text;
+			color: transparent;
+			animation: rainbow 3s linear infinite;
+			filter: drop-shadow(0 2px 8px rgba(255, 120, 160, 0.45));
+		}
+
+		@keyframes rainbow { to { background-position: 300% 0; } }
+
+		.countdown {
+			color: #c2577f;
+			font-size: clamp(12px, 2vw, 15px);
+			letter-spacing: 0.14em;
+			background: rgba(255, 255, 255, 0.55);
+			display: inline-block;
+			padding: 4px 18px;
+			border-radius: 999px;
+			box-shadow: 0 4px 14px rgba(255, 140, 180, 0.25);
+		}
+		.countdown b { color: #e8447c; font-size: 1.15em; }
+
+		/* ---------- 爱心照片矩阵 ---------- */
+		#heartFit {
+			position: fixed;
+			inset: 0;
+			z-index: 5;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding-top: 76px;
+			pointer-events: none;
+		}
+
+		#heart {
+			display: grid;
+			grid-template-columns: repeat(7, 100px);
+			grid-auto-rows: 100px;
+			gap: 10px;
+			pointer-events: auto;
+		}
+
+		#heart.assembled { animation: heartbeat 1.7s ease-in-out infinite; }
+
+		@keyframes heartbeat {
+			0%, 100% { transform: scale(1); }
+			12% { transform: scale(1.045); }
+			24% { transform: scale(1); }
+			36% { transform: scale(1.028); }
+			50% { transform: scale(1); }
+		}
+
+		.cell {
+			position: relative;
+			width: 100px;
+			height: 100px;
+			border-radius: 14px;
+			overflow: visible;
+			cursor: pointer;
+			opacity: 0;
+		}
+
+		.cell img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			object-position: center top;   /* 从照片最上方开始展示，不裁头顶 */
+			border-radius: 14px;
+			display: block;
+			border: 3px solid #fff;
+			box-shadow: 0 6px 18px rgba(214, 69, 122, 0.28);
+			transition: transform 0.35s cubic-bezier(.34, 1.56, .64, 1), box-shadow 0.35s ease, filter 0.35s ease;
+			pointer-events: none;
+		}
+
+		.cell:hover img {
+			transform: scale(1.16) rotate(-3deg);
+			box-shadow: 0 14px 34px rgba(214, 69, 122, 0.5), 0 0 18px rgba(255, 150, 190, 0.8);
+			filter: saturate(1.3) brightness(1.06);
+			z-index: 3;
+		}
+
+		/* 中央那张特别爱的照片：金色大边框 + 红心角标 */
+		.cell.hero { z-index: 2; }
+		.cell.hero img {
+			border: 4px solid #ffd76e;
+			box-shadow: 0 0 20px rgba(255, 215, 110, 0.9), 0 0 44px rgba(255, 215, 110, 0.4), 0 6px 18px rgba(0, 0, 0, 0.2);
+			animation: heroGlow 1.7s ease-in-out infinite;
+		}
+		@keyframes heroGlow {
+			0%, 100% { box-shadow: 0 0 16px rgba(255, 215, 110, 0.8), 0 0 34px rgba(255, 215, 110, 0.35), 0 6px 18px rgba(0, 0, 0, 0.2); }
+			50% { box-shadow: 0 0 28px rgba(255, 215, 110, 1), 0 0 60px rgba(255, 215, 110, 0.55), 0 6px 18px rgba(0, 0, 0, 0.2); }
+		}
+		.cell.hero::after {
+			content: "❤";
+			position: absolute;
+			top: -10px;
+			right: -10px;
+			width: 28px;
+			height: 28px;
+			line-height: 28px;
+			border-radius: 50%;
+			background: #ff4d6d;
+			color: #fff;
+			font-size: 15px;
+			text-align: center;
+			box-shadow: 0 0 12px rgba(255, 77, 109, 0.9);
+			animation: beat 1.3s ease-in-out infinite;
+			pointer-events: none;
+		}
+
+		/* 拼好后的提示语 */
+		#hint {
+			position: fixed;
+			bottom: 48px;
+			left: 0;
+			width: 100%;
+			text-align: center;
+			color: #d64570;
+			font-size: 15px;
+			letter-spacing: 0.18em;
+			z-index: 6;
+			opacity: 0;
+			transition: opacity 1s ease;
+			pointer-events: none;
+			text-shadow: 0 1px 8px #fff;
+		}
+		#hint.show { opacity: 0.9; }
+
+		/* ---------- 左下角按钮 ---------- */
+		#notebookBtn, #finaleBtn {
+			position: fixed;
+			left: 24px;
+			z-index: 30;
+			border: 0;
+			border-radius: 999px;
+			cursor: pointer;
+			font-family: inherit;
+			letter-spacing: 0.12em;
+			display: none;
+			transition: transform 0.25s ease, box-shadow 0.25s ease;
+		}
+		#notebookBtn.show, #finaleBtn.show { display: block; }
+
+		#notebookBtn {
+			bottom: 28px;
+			padding: 12px 22px;
+			font-size: 15px;
+			color: #d64570;
+			background: linear-gradient(135deg, #fff, #ffe9f1);
+			border: 2px solid #ffb3c9;
+			box-shadow: 0 8px 22px rgba(255, 140, 180, 0.4);
+		}
+		#notebookBtn:hover { transform: translateY(-3px) scale(1.05); }
+
+		#finaleBtn {
+			bottom: 84px;
+			padding: 9px 18px;
+			font-size: 14px;
+			color: #9a6b1f;
+			background: linear-gradient(135deg, #fff8e0, #ffe9b0);
+			border: 2px solid #ffd76e;
+			box-shadow: 0 8px 22px rgba(255, 215, 110, 0.45);
+		}
+		#finaleBtn:hover { transform: translateY(-3px) scale(1.05); }
+
+		/* ---------- 情话小册（独立小界面） ---------- */
+		#notebook {
+			position: fixed;
+			inset: 0;
+			z-index: 250;
+			background: rgba(40, 10, 25, 0.66);
+			display: none;
+			align-items: center;
+			justify-content: center;
+			padding: 20px;
+			backdrop-filter: blur(6px);
+		}
+		#notebook.show { display: flex; }
+
+		.nb-card {
+			position: relative;
+			width: min(560px, 94vw);
+			max-height: 84vh;
+			display: flex;
+			flex-direction: column;
+			background: linear-gradient(180deg, #fffdf8, #fff4f8);
+			border: 3px solid #ffb3c9;
+			border-radius: 20px;
+			box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+			animation: pop 0.5s cubic-bezier(.34, 1.56, .64, 1) both;
+			overflow: hidden;
+		}
+
+		/* 顶部胶带装饰 */
+		.nb-card::before {
+			content: "";
+			position: absolute;
+			top: -12px;
+			left: 50%;
+			transform: translateX(-50%) rotate(-2deg);
+			width: 130px;
+			height: 28px;
+			background: rgba(255, 214, 130, 0.75);
+			border-radius: 3px;
+			z-index: 3;
+		}
+
+		.nb-card h2 {
+			text-align: center;
+			color: #e8447c;
+			font-size: 21px;
+			letter-spacing: 0.18em;
+			margin: 26px 0 10px;
+		}
+
+		.nb-bubbles {
+			flex: 1;
+			overflow-y: auto;
+			padding: 8px 20px 14px;
+			min-height: 200px;
+			max-height: 56vh;
+		}
+
+		.nb-bubble {
+			max-width: 86%;
+			margin: 10px 0;
+			padding: 10px 16px;
+			font-size: 15px;
+			line-height: 1.8;
+			color: #5a3a48;
+			background: #fff;
+			border: 1.5px solid #ffd9e6;
+			border-radius: 16px 16px 16px 4px;
+			box-shadow: 0 4px 12px rgba(255, 160, 195, 0.25);
+			animation: pop 0.4s cubic-bezier(.34, 1.56, .64, 1) both;
+		}
+		.nb-bubble:nth-child(even) {
+			background: #ffeef5;
+			border-color: #ffc9dc;
+		}
+
+		.nb-foot {
+			text-align: center;
+			padding: 10px 0 16px;
+			color: #c98da8;
+			font-size: 13px;
+			letter-spacing: 0.15em;
+			border-top: 1.5px dashed #ffc9dc;
+		}
+		.nb-foot button {
+			margin-left: 14px;
+			border: 1.5px solid #ffb3c9;
+			background: #fff;
+			color: #d64570;
+			border-radius: 999px;
+			padding: 3px 12px;
+			font-size: 13px;
+			cursor: pointer;
+			font-family: inherit;
+		}
+		.nb-foot button:hover { background: #ffe4ee; }
+
+		#nbClose {
+			position: absolute;
+			top: 10px;
+			right: 14px;
+			border: 0;
+			background: transparent;
+			font-size: 24px;
+			color: #c98da8;
+			cursor: pointer;
+			z-index: 4;
+		}
+		#nbClose:hover { color: #e8447c; }
+
+		/* ---------- 结束仪式：弹窗风暴 ---------- */
+		#finale {
+			position: fixed;
+			inset: 0;
+			z-index: 400;
+			display: none;
+			background: rgba(30, 5, 18, 0.78);
+			backdrop-filter: blur(4px);
+		}
+		#finale.show { display: block; }
+
+		.finale-popup {
+			position: absolute;
+			width: 240px;
+			background: #fffdf8;
+			border: 2.5px solid #ffb3c9;
+			border-radius: 14px;
+			box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+			overflow: hidden;
+			opacity: 0;
+			transform: scale(0.3) rotate(var(--rot, 0deg));
+			animation: popIn 0.45s cubic-bezier(.34, 1.56, .64, 1) forwards;
+			transition: opacity 0.6s ease, transform 0.6s ease;
+		}
+		.finale-popup .fp-bar {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			padding: 6px 10px;
+			background: linear-gradient(90deg, #ff9fc0, #ffc4d8);
+			color: #fff;
+			font-size: 12px;
+			letter-spacing: 0.1em;
+		}
+		.finale-popup .fp-body {
+			padding: 14px 14px 16px;
+			font-size: 15px;
+			line-height: 1.7;
+			color: #5a3a48;
+			text-align: center;
+		}
+		.finale-popup.bye {
+			opacity: 0 !important;
+			transform: translateY(-60px) scale(0.6) rotate(var(--rot, 0deg)) !important;
+		}
+
+		@keyframes popIn {
+			to { opacity: 1; transform: scale(1) rotate(var(--rot, 0deg)); }
+		}
+
+		#finaleFinal {
+			position: absolute;
+			left: 50%;
+			top: 50%;
+			transform: translate(-50%, -50%) scale(0.4);
+			opacity: 0;
+			width: min(620px, 92vw);
+			background: linear-gradient(180deg, #fffaf3, #fff0f6);
+			border: 3px solid #ffd76e;
+			border-radius: 22px;
+			padding: 40px 40px 34px;
+			text-align: center;
+			box-shadow: 0 0 60px rgba(255, 215, 110, 0.55), 0 30px 80px rgba(0, 0, 0, 0.5);
+			transition: opacity 0.7s ease, transform 0.7s cubic-bezier(.34, 1.56, .64, 1);
+		}
+		#finaleFinal.show {
+			opacity: 1;
+			transform: translate(-50%, -50%) scale(1);
+		}
+		#finaleFinal .ff-sent {
+			font-family: "Kaiti SC", "STKaiti", "KaiTi", serif;
+			font-size: clamp(18px, 3.2vw, 24px);
+			line-height: 2;
+			color: #d64570;
+			letter-spacing: 0.06em;
+		}
+		#finaleFinal .ff-sub {
+			margin-top: 18px;
+			color: #c98da8;
+			font-size: 14.5px;
+			letter-spacing: 0.12em;
+		}
+		#finaleFinal .ff-btns { margin-top: 24px; }
+		#finaleFinal .ff-btns button {
+			border: 0;
+			border-radius: 999px;
+			padding: 12px 30px;
+			font-size: 16px;
+			letter-spacing: 0.14em;
+			cursor: pointer;
+			font-family: inherit;
+			margin: 0 8px;
+			transition: transform 0.2s ease;
+		}
+		#finaleFinal .ff-btns button:hover { transform: translateY(-2px) scale(1.05); }
+		#ffCloseBtn {
+			color: #fff;
+			background: linear-gradient(135deg, #ff7ba8, #ff5c8a);
+			box-shadow: 0 10px 26px rgba(255, 92, 138, 0.45);
+		}
+		#ffStayBtn {
+			color: #b8860b;
+			background: linear-gradient(135deg, #fff8e0, #ffe9b0);
+			border: 2px solid #ffd76e;
+		}
+		#ffTip {
+			margin-top: 14px;
+			color: #e8447c;
+			font-size: 14px;
+			display: none;
+		}
+
+		/* 信纸里的结束仪式入口 */
+		.finale-link {
+			text-align: center;
+			text-indent: 0;
+			margin-top: 26px;
+		}
+		#letterFinale {
+			border: 0;
+			border-radius: 999px;
+			padding: 12px 26px;
+			font-size: 15.5px;
+			letter-spacing: 0.1em;
+			color: #fff;
+			background: linear-gradient(135deg, #ff7ba8, #ff5c8a);
+			box-shadow: 0 10px 26px rgba(255, 92, 138, 0.45);
+			cursor: pointer;
+			font-family: inherit;
+			transition: transform 0.2s ease;
+		}
+		#letterFinale:hover { transform: translateY(-2px) scale(1.04); }
+
+		/* ---------- 情话灯箱 ---------- */
+		#lightbox {
+			position: fixed;
+			inset: 0;
+			z-index: 200;
+			background: rgba(40, 10, 25, 0.62);
+			display: none;
+			align-items: center;
+			justify-content: center;
+			padding: 24px;
+			backdrop-filter: blur(6px);
+		}
+		#lightbox.show { display: flex; }
+
+		.lb-card {
+			position: relative;
+			background: #fffdf8;
+			border-radius: 22px;
+			padding: 22px 22px 26px;
+			max-width: min(560px, 92vw);
+			box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+			animation: pop 0.45s cubic-bezier(.34, 1.56, .64, 1) both;
+			text-align: center;
+		}
+
+		.lb-card img {
+			max-width: 100%;
+			max-height: 58vh;
+			border-radius: 14px;
+			display: block;
+			margin: 0 auto;
+			box-shadow: 0 10px 30px rgba(214, 69, 122, 0.3);
+		}
+
+		.lb-card .whisper {
+			font-family: "Kaiti SC", "STKaiti", "KaiTi", serif;
+			color: #d64570;
+			font-size: clamp(18px, 3.4vw, 24px);
+			margin: 18px 6px 6px;
+			letter-spacing: 0.1em;
+			min-height: 1.4em;
+		}
+
+		.lb-card .lb-no {
+			color: #c9a0ae;
+			font-size: 13px;
+			letter-spacing: 0.2em;
+		}
+
+		/* ---------- 刮刮卡玩法 ---------- */
+		.lb-stage {
+			position: relative;
+			display: inline-block;
+			max-width: 100%;
+			line-height: 0;
+		}
+
+		.lb-stage img {
+			max-width: 100%;
+			max-height: 52vh;
+			border-radius: 14px;
+			display: block;
+			margin: 0 auto;
+			box-shadow: 0 10px 30px rgba(214, 69, 122, 0.3);
+		}
+
+		#scratch {
+			position: absolute;
+			left: 0;
+			top: 0;
+			border-radius: 14px;
+			cursor: crosshair;
+			touch-action: none;
+			transition: opacity 0.6s ease;
+		}
+
+		#stickerLayer {
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			line-height: 1;
+		}
+
+		.sticker {
+			position: absolute;
+			font-size: 34px;
+			cursor: grab;
+			pointer-events: auto;
+			user-select: none;
+			filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3));
+			transition: transform 0.15s ease;
+			z-index: 5;
+		}
+		.sticker:hover { transform: scale(1.2) rotate(8deg); }
+		.sticker.dragging { cursor: grabbing; transform: scale(1.25); z-index: 6; }
+
+		/* 贴纸 & 揭晓工具条 */
+		.lb-tools {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+			margin-top: 14px;
+		}
+
+		.lb-tools .lbl {
+			color: #c98da8;
+			font-size: 13px;
+			letter-spacing: 0.1em;
+		}
+
+		.lb-tools button {
+			border: 1.5px solid #ffb3c9;
+			background: #fff;
+			color: #d64570;
+			border-radius: 999px;
+			padding: 4px 12px;
+			font-size: 15px;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			font-family: inherit;
+		}
+		.lb-tools button:hover {
+			background: #ffe4ee;
+			transform: translateY(-2px);
+			box-shadow: 0 6px 14px rgba(255, 140, 180, 0.35);
+		}
+		.lb-tools button:active { transform: scale(0.94); }
+
+		#lbReveal {
+			border-color: #ffd76e !important;
+			background: linear-gradient(135deg, #fff8e0, #ffeeb8) !important;
+			color: #b8860b !important;
+			font-weight: 600;
+		}
+
+		.lb-nav {
+			position: absolute;
+			top: 45%;
+			transform: translateY(-50%);
+			border: 0;
+			width: 44px;
+			height: 44px;
+			border-radius: 50%;
+			background: rgba(255, 255, 255, 0.92);
+			color: #e8447c;
+			font-size: 20px;
+			cursor: pointer;
+			box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+			transition: transform 0.2s ease;
+			line-height: 1;
+		}
+		.lb-nav:hover { transform: translateY(-50%) scale(1.12); }
+		.lb-prev { left: -14px; }
+		.lb-next { right: -14px; }
+
+		.lb-close {
+			position: absolute;
+			top: -14px;
+			right: -14px;
+			width: 38px;
+			height: 38px;
+			border: 0;
+			border-radius: 50%;
+			background: #ff5c8a;
+			color: #fff;
+			font-size: 20px;
+			cursor: pointer;
+			box-shadow: 0 8px 18px rgba(255, 92, 138, 0.5);
+			line-height: 1;
+		}
+		.lb-close:hover { transform: scale(1.1); }
+
+		/* ---------- 卡通信封 ---------- */
+		#envelopeBtn {
+			position: fixed;
+			right: 26px;
+			bottom: 28px;
+			z-index: 30;
+			width: 84px;
+			height: 60px;
+			border: 0;
+			background: transparent;
+			cursor: pointer;
+			display: none;
+			padding: 0;
+			animation: floaty 2.6s ease-in-out infinite;
+			filter: drop-shadow(0 10px 20px rgba(214, 69, 122, 0.4));
+		}
+		#envelopeBtn.show { display: block; }
+		#envelopeBtn:hover { animation-play-state: paused; transform: scale(1.12) rotate(-4deg); }
+
+		.env-body {
+			position: absolute;
+			inset: 0;
+			background: linear-gradient(180deg, #fff3f7, #ffe1eb);
+			border: 3px solid #ff8fb3;
+			border-radius: 8px;
+			overflow: hidden;
+		}
+		.env-body::before, .env-body::after {
+			content: "";
+			position: absolute;
+			top: 0;
+			width: 60%;
+			height: 100%;
+			background: linear-gradient(180deg, #ffd9e6, #ffc4d8);
+		}
+		.env-body::before { left: -18%; transform: skewX(28deg); }
+		.env-body::after { right: -18%; transform: skewX(-28deg); }
+		.env-flap {
+			position: absolute;
+			top: -1px;
+			left: -1px;
+			right: -1px;
+			height: 55%;
+			background: linear-gradient(180deg, #ff9fc0, #ff7ba8);
+			clip-path: polygon(0 0, 100% 0, 50% 100%);
+			z-index: 2;
+			transition: transform 0.4s ease;
+		}
+		#envelopeBtn:hover .env-flap { transform: rotateX(180deg); opacity: 0.35; }
+		.env-seal {
+			position: absolute;
+			left: 50%;
+			top: 46%;
+			transform: translate(-50%, -50%);
+			width: 30px;
+			height: 30px;
+			border-radius: 50%;
+			background: radial-gradient(circle at 35% 30%, #ff8fae, #e8447c);
+			color: #fff;
+			font-size: 15px;
+			line-height: 30px;
+			text-align: center;
+			z-index: 3;
+			box-shadow: 0 4px 10px rgba(232, 68, 124, 0.6);
+		}
+
+		@keyframes floaty {
+			0%, 100% { transform: translateY(0); }
+			50% { transform: translateY(-9px); }
+		}
+
+		/* ---------- 信纸 ---------- */
+		#letterModal {
+			position: fixed;
+			inset: 0;
+			z-index: 300;
+			background: rgba(40, 10, 25, 0.66);
+			display: none;
+			align-items: center;
+			justify-content: center;
+			padding: 20px;
+			backdrop-filter: blur(6px);
+		}
+		#letterModal.show { display: flex; }
+
+		.letter-paper {
+			position: relative;
+			width: min(680px, 94vw);
+			max-height: 86vh;
+			overflow-y: auto;
+			background: linear-gradient(180deg, #fffaf3, #fff1f6);
+			border: 3px solid #ffb3c9;
+			border-radius: 18px;
+			padding: 46px 50px 58px;
+			box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+			font-family: "Kaiti SC", "STKaiti", "KaiTi", "SimSun", serif;
+			color: #5a3a48;
+			animation: pop 0.5s cubic-bezier(.34, 1.56, .64, 1) both;
+		}
+
+		.letter-paper::before {
+			content: "\2764\FE0F";
+			position: absolute;
+			top: -16px;
+			left: 50%;
+			transform: translateX(-50%);
+			font-size: 30px;
+			filter: drop-shadow(0 4px 8px rgba(232, 68, 124, 0.5));
+		}
+
+		.letter-paper h2 {
+			text-align: center;
+			color: #e8447c;
+			font-size: 26px;
+			letter-spacing: 0.2em;
+			margin: 6px 0 8px;
+		}
+
+		.letter-paper .date {
+			text-align: center;
+			color: #c98da8;
+			font-size: 14px;
+			margin-bottom: 26px;
+			letter-spacing: 0.1em;
+		}
+
+		.letter-paper p {
+			font-size: 17px;
+			line-height: 2;
+			text-indent: 2em;
+			margin: 0 0 14px;
+		}
+
+		.letter-paper .sign {
+			text-align: right;
+			text-indent: 0;
+			margin-top: 30px;
+			color: #e8447c;
+			font-size: 17px;
+		}
+
+		#letterClose {
+			position: absolute;
+			top: 12px;
+			right: 16px;
+			border: 0;
+			background: transparent;
+			font-size: 26px;
+			color: #c98da8;
+			cursor: pointer;
+			line-height: 1;
+		}
+		#letterClose:hover { color: #e8447c; }
+
+		.letter-paper::-webkit-scrollbar { width: 8px; }
+		.letter-paper::-webkit-scrollbar-thumb { background: rgba(232, 68, 124, 0.4); border-radius: 4px; }
+
+		@media (max-width: 560px) {
+			.lb-prev { left: 4px; }
+			.lb-next { right: 4px; }
+			.letter-paper { padding: 40px 26px 50px; }
+		}
+	</style>
+</head>
+
+<body>
+	<!-- 粒子背景 -->
+	<canvas id="particles"></canvas>
+
+	<!-- 开场封面 -->
+	<div id="cover">
+		<div class="badge">💌</div>
+		<h1 id="typeTitle"></h1>
+		<div class="sub">我们的恋爱纪念册 · 点击开启</div>
+		<button class="start-btn" id="startBtn">拆 开 惊 喜</button>
+	</div>
+
+	<!-- 顶部：彩虹标题 + 倒计时 -->
+	<div id="topBanner">
+		<div class="loveTitle">老婆，我爱你 ❤</div>
+		<div class="countdown" id="countdown">正在奔向 2027.1.1 00:00…</div>
+	</div>
+
+	<!-- 爱心照片矩阵（JS 生成） -->
+	<div id="heartFit"><div id="heart"></div></div>
+
+	<!-- 拼好后的提示 -->
+	<div id="hint">✨ 刮开照片有悄悄话 · 左下角「情话小册」看长篇情话 · 空白处点一下冒爱心 ✨</div>
+
+	<!-- 左下角：情话小册 + 结束仪式入口 -->
+	<button id="notebookBtn" title="看我们的悄悄话">💌 情话小册</button>
+	<button id="finaleBtn" title="给你留的最后一句话">🔚 最后一句</button>
+
+	<!-- 情话灯箱（刮刮卡玩法） -->
+	<div id="lightbox">
+		<div class="lb-card">
+			<button class="lb-close" id="lbClose">×</button>
+			<button class="lb-nav lb-prev" id="lbPrev">‹</button>
+			<button class="lb-nav lb-next" id="lbNext">›</button>
+			<div class="lb-stage" id="lbStage">
+				<img id="lbImg" src="" alt="我们的照片">
+				<canvas id="scratch"></canvas>
+				<div id="stickerLayer"></div>
+			</div>
+			<div class="whisper" id="lbWhisper"></div>
+			<div class="lb-no" id="lbNo"></div>
+			<div class="lb-tools">
+				<span class="lbl">贴纸：</span>
+				<button class="sticker-btn" data-e="🎀">🎀</button>
+				<button class="sticker-btn" data-e="✨">✨</button>
+				<button class="sticker-btn" data-e="💕">💕</button>
+				<button class="sticker-btn" data-e="🐰">🐰</button>
+				<button class="sticker-btn" data-e="⭐">⭐</button>
+				<button id="stickerClear">清空贴纸</button>
+				<button id="lbReveal">直接揭晓 ✨</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- 卡通信封 -->
+	<button id="envelopeBtn" title="拆开这封信">
+		<span class="env-body"></span>
+		<span class="env-flap"></span>
+		<span class="env-seal">囍</span>
+	</button>
+
+	<!-- 信纸 -->
+	<div id="letterModal">
+		<div class="letter-paper">
+			<button id="letterClose" title="收起">×</button>
+			<h2>给老婆的一封信</h2>
+			<div class="date">—— 2027 年 1 月 1 日 00:00 · 北京时间 ——</div>
+			<p>亲爱的，当你收到这封信的时候，刚好是北京时间2027年1月1日00:00分，恋爱需要仪式感，别人都祝你新年快乐，那我祝你年年爱我，你走你的路，我走有你的路，希望我们未来共同努力，一直在你身边。你在身边，遇见你，喜欢你，到爱上你，真是缘分！从今以后你若不离，我便不弃。</p>
+			<p>我们在一起也有一段时间了，遇见你是我最幸运的事，最甜的事就是和你在一起，我好希望以后的日子里，不论发生什么事情我都不会离开你，因为我知道以后不会遇见第二个你。以后你不许难过，不许哭，不能受委屈，不然我都会心疼的，有什么不开心的要跟我说，我会第一个站出来替你解决，要是吃醋了就更应该跟我说，什么时候都不要憋在心里，我的怀抱永远向你敞开，你的喜怒哀乐任何的心情对我都很重要，你是上天给我最大的恩赐，缘分让我们在一起，我们就要彼此珍惜，彼此爱护，彼此成长，分享快乐，分享忧伤。</p>
+			<p>从我们认识的那一刻起，你注定是我世界里的灯塔，从今以后我不允许你从我的世界里消失，我不会说很好听的话，但我知道你是我的全部，我会一直牵你的手走下去，我相信我们会有很长很长的未来。我不能把整个世界都给你，但我能给你我的世界。</p>
+			<p>我就喜欢你每天缠着我，缠着我聊天，缠着我陪你闹，和你在一起的每时每刻都是快乐幸福的。不知道从什么时候开始，喜欢你成了我的习惯，这种习惯我希望是一辈子的，我们习惯了彼此最简单的陪伴，这才是最真实的心安！</p>
+			<p>我的宝，愿你年年有我，愿我岁岁有你，留在身边的人一直是你。</p>
+			<p class="sign">—— 永远爱你的我 ❤</p>
+			<p class="finale-link"><button id="letterFinale">合上信封，看给你留的最后一句话 →</button></p>
+		</div>
+	</div>
+
+	<!-- 情话小册（独立小界面） -->
+	<div id="notebook">
+		<div class="nb-card">
+			<button id="nbClose">×</button>
+			<h2>💌 宝宝 · 情话小册</h2>
+			<div class="nb-bubbles" id="nbBubbles"></div>
+			<div class="nb-foot">—— 我们的悄悄话，慢慢看 ——<button id="nbAll">全部展开</button></div>
+		</div>
+	</div>
+
+	<!-- 结束仪式：弹窗风暴 + 最后一句 -->
+	<div id="finale">
+		<div id="finalePopups"></div>
+		<div id="finaleFinal">
+			<div class="ff-sent">谢谢你的出现，让我觉得这个世界很美好，而你本身就是一个很好的人，你的真诚、善良、耐心，我细数珍贵 ❤</div>
+			<div class="ff-sub">可以关掉这一页啦 —— 下一次打开，这些话还在这里 ❤</div>
+			<div class="ff-btns">
+				<button id="ffCloseBtn">结束浏览</button>
+				<button id="ffStayBtn">先不关，再玩一会</button>
+			</div>
+			<div id="ffTip">浏览器不让自动关的话，直接关掉标签页就行啦 ❤</div>
+		</div>
+	</div>
+
+	<!-- 背景音乐：B 站下载的歌曲，循环播放 -->
+	<audio id="bgm" src="bgm.m4a" loop preload="auto"></audio>
+
+	<script>
+		/* =====================================================
+		 * 数据区：25 张照片清单
+		 * 排序原则：从上往下，越靠上放越理想的展示照片
+		 * HERO 是最特别的那张，放在爱心正中央
+		 * ===================================================== */
+		var PHOTO_LIST = [
+			// ---- 第 1 行（爱心顶部两瓣，最理想的位置）----
+			'RETOUCH_IMG_20261221_190144.jpg',
+			'moving_photo_3.jpg',
+			'5.jpg',
+			'9.jpg',
+			// ---- 第 2 行 ----
+			'MTXX_IMG_20260506_23073733.jpg',
+			'MTXX_IMG_20251227_23293997.jpg',
+			'MTXX_IMG_20251227_23255265.jpg',
+			'VID_20260617_16582293.jpg',
+			'4.jpg',
+			'moving_photo.jpg',
+			// ---- 第 3 行（正中一行，7.jpg 居中）----
+			'8.jpg',
+			'MTXX_IMG_20260820_103326332.jpg',
+			'MTXX_IMG_20260821_223546856.jpg',
+			'7.jpg',            // ← 最爱的一张，爱心正中央
+			'image_1772378702822.jpg',
+			'image_1791299010821.jpg',
+			'MTXX_IMG_20260820_231708072.jpg',
+			// ---- 第 4 行 ----
+			'MTXX_IMG_20251005_17305840.jpg',
+			'RETOUCH_IMG_20260905_233514.jpg',
+			'MTXX_IMG_20260823_164402718.jpg',
+			'MTXX_IMG_20260829_161312697.jpg',
+			'MTXX_IMG_20251123_19264718.jpg',
+			// ---- 第 5 行（爱心最下方的尖）----
+			'MTXX_IMG_20260820_142847250.jpg',
+			'image_1763811523356.jpg',
+			'screenshot_20260301_232437.jpg'
+		];
+		var HERO = '7.jpg';
+
+		// 爱心形状（7 列 × 5 行，1 = 放照片），正好 25 格
+		var HEART_MAP = [
+			'1100011',
+			'1110111',
+			'1111111',
+			'0111110',
+			'0011100'
+		];
+
+		// 25 句悄悄话（点击照片时展示）
+		var WHISPERS = [
+			'今天也很喜欢你',
+			'你是我最甜的心事',
+			'想把世界上最好的都给你',
+			'遇见你之后，生活开始有了糖',
+			'你笑起来真好看',
+			'我的偏爱和例外，都是你',
+			'想牵你的手，从心动到古稀',
+			'你是我藏不住的喜欢',
+			'余生请多指教呀',
+			'你比糖果还要甜',
+			'想和你一起浪费美好时光',
+			'你是我最温柔的坚持',
+			'心动不是答案，你才是',
+			'每一天，都想见你',
+			'你是我最好的礼物',
+			'有你在，每天都值得期待',
+			'你是我的星星，我的光',
+			'想和你岁岁年年',
+			'你是我所有温柔的来源',
+			'喜欢你，认真且怂，从一而终',
+			'你是我最美的意外',
+			'想给你一个大大的拥抱',
+			'你是我藏在心底的甜',
+			'有你的地方，就是家',
+			'我们来日方长'
+		];
+
+		// 底部跑马灯滚动的情话（和照片同屏常驻）
+		var SCROLL_TEXT = '宝宝！新年所许，四季与你。我不在你身边，你一定要好好照顾自己。我总会想，你要是时时在我身边就好啦！我就可以一直和你一起，可以照顾你。有时候我会想，自己的变化怎么这么大呢？是什么时候变得这么粘人的呢？明明之前算是一个没什么爱好的人，我想可能是你让我变得这么黏人吧！可是最近生活中多了许多有兴趣的事，你感兴趣的我都想了解，你喜欢的我都想精通，想和你一起做好多你喜欢的事。哪怕你骂我是幼稚鬼也好，就是想和你一起！我就只想和你黏在一起！一辈子也不会分开的！你就不用想我会不会和你分开的这种问题，听到了没有！我不在你身边的时候，你要照顾好自己，天气冷了记得添衣！不要让我担心，要是生病了我会心疼你！睡不着记得告诉我！我来给你讲你爱听的故事，还有哄你睡觉！这个世界怎么要求你，那是它的事，我偏心你，我的糖都给你！你要注意身体，别太累自己，太大压力不要让自己太辛苦！照顾好自己，就算是全世界都背叛了你，我也会是你最坚强的后盾！即使你最低谷，但是我会一直在你身后、陪着你 ❤';
+
+		/* ---------- 封面打字机 ---------- */
+		var TITLE = '给老婆的一封信';
+		var typeEl = document.getElementById('typeTitle');
+		var cover = document.getElementById('cover');
+		var ti = 0;
+
+		(function type() {
+			if (ti <= TITLE.length) {
+				typeEl.textContent = TITLE.slice(0, ti);
+				ti++;
+				setTimeout(type, 160);
+			} else {
+				cover.classList.add('typed');
+			}
+		})();
+
+		/* ---------- 倒计时：奔向 2027.1.1 00:00（北京时间） ---------- */
+		var TARGET = new Date('2027-01-01T00:00:00+08:00').getTime();
+		var cdEl = document.getElementById('countdown');
+
+		function tickCountdown() {
+			var d = TARGET - Date.now();
+			if (d <= 0) {
+				cdEl.innerHTML = '🎂 <b>2027.1.1 到啦 —— 新年快乐，年年爱我！</b>';
+				return;
+			}
+			var day = Math.floor(d / 86400000);
+			var hour = Math.floor(d % 86400000 / 3600000);
+			var min = Math.floor(d % 3600000 / 60000);
+			var sec = Math.floor(d % 60000 / 1000);
+			cdEl.innerHTML = '距 <b>2027.1.1 00:00</b>（我们的约定时刻）还有 ' +
+				'<b>' + day + '</b> 天 <b>' + hour + '</b> 时 <b>' + min + '</b> 分 <b>' + sec + '</b> 秒';
+		}
+		tickCountdown();
+		setInterval(tickCountdown, 1000);
+
+		/* ---------- 粒子系统：爱心 / 泡泡 / 彩带 / 烟花 ---------- */
+		var cv = document.getElementById('particles');
+		var ctx = cv.getContext('2d');
+		var W, H;
+		var floats = [];      // 持续上升的爱心和泡泡
+		var bursts = [];      // 烟花彩带爆发
+
+		function resize() {
+			W = cv.width = window.innerWidth;
+			H = cv.height = window.innerHeight;
+			fitHeart();
+		}
+		window.addEventListener('resize', resize);
+
+		var PALETTE = ['#ff8fb3', '#ffc4d8', '#ffd76e', '#a8d8ff', '#ffb3c9', '#7ce7c3', '#c9a8ff'];
+
+		function mkFloat() {
+			var isHeart = Math.random() < 0.45;
+			return {
+				x: Math.random() * W,
+				y: H + Math.random() * 80,
+				r: isHeart ? 6 + Math.random() * 12 : 4 + Math.random() * 10,
+				vy: -(0.3 + Math.random() * 0.7),
+				vx: (Math.random() - 0.5) * 0.35,
+				a: 0.25 + Math.random() * 0.4,
+				heart: isHeart,
+				rot: Math.random() * Math.PI * 2,
+				vr: (Math.random() - 0.5) * 0.02,
+				color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+			};
+		}
+		for (var i = 0; i < 30; i++) {
+			var p = mkFloat();
+			p.y = Math.random() * H;
+			floats.push(p);
+		}
+
+		// 爆发：烟花 / 彩带 / 点击爱心
+		function burst(x, y, opts) {
+			opts = opts || {};
+			var n = opts.count || 70;
+			var power = opts.power || 9;
+			for (var i = 0; i < n; i++) {
+				var ang = Math.random() * Math.PI * 2;
+				var sp = power * (0.35 + Math.random() * 0.75);
+				bursts.push({
+					x: x, y: y,
+					vx: Math.cos(ang) * sp,
+					vy: Math.sin(ang) * sp - 2,
+					rot: Math.random() * Math.PI * 2,
+					vr: (Math.random() - 0.5) * 0.3,
+					color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
+					size: 5 + Math.random() * 8,
+					heart: opts.hearts ? Math.random() < 0.6 : Math.random() < 0.22,
+					rect: !opts.hearts && Math.random() < 0.55,
+					life: 1,
+					decay: 0.008 + Math.random() * 0.012,
+					grav: opts.hearts ? 0.05 : 0.14
+				});
+			}
+		}
+
+		function drawHeart(x, y, r, rot, color, alpha) {
+			ctx.save();
+			ctx.translate(x, y);
+			ctx.rotate(rot);
+			ctx.globalAlpha = alpha;
+			ctx.fillStyle = color;
+			ctx.beginPath();
+			var sc = r / 16, t;
+			for (t = 0; t <= Math.PI * 2 + 0.1; t += 0.15) {
+				var hx = 16 * Math.pow(Math.sin(t), 3);
+				var hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+				if (t === 0) ctx.moveTo(hx * sc, hy * sc);
+				else ctx.lineTo(hx * sc, hy * sc);
+			}
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		}
+
+		function tick() {
+			ctx.clearRect(0, 0, W, H);
+
+			// 上升的爱心和泡泡
+			for (var i = 0; i < floats.length; i++) {
+				var p = floats[i];
+				p.y += p.vy;
+				p.x += p.vx;
+				p.rot += p.vr;
+				if (p.y < -40) { floats[i] = mkFloat(); continue; }
+				if (p.heart) drawHeart(p.x, p.y, p.r, p.rot, p.color, p.a);
+				else {
+					ctx.globalAlpha = p.a;
+					ctx.fillStyle = p.color;
+					ctx.beginPath();
+					ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+					ctx.fill();
+				}
+			}
+
+			// 烟花彩带
+			for (var i = bursts.length - 1; i >= 0; i--) {
+				var b = bursts[i];
+				b.x += b.vx;
+				b.y += b.vy;
+				b.vy += b.grav;
+				b.vx *= 0.985;
+				b.vy *= 0.985;
+				b.rot += b.vr;
+				b.life -= b.decay;
+				if (b.life <= 0) { bursts.splice(i, 1); continue; }
+
+				ctx.globalAlpha = Math.max(0, b.life);
+				if (b.heart) {
+					drawHeart(b.x, b.y, b.size, b.rot, b.color, b.life);
+				} else if (b.rect) {
+					ctx.save();
+					ctx.translate(b.x, b.y);
+					ctx.rotate(b.rot);
+					ctx.fillStyle = b.color;
+					ctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2);
+					ctx.restore();
+				} else {
+					ctx.fillStyle = b.color;
+					ctx.beginPath();
+					ctx.arc(b.x, b.y, b.size / 2.4, 0, Math.PI * 2);
+					ctx.fill();
+				}
+			}
+
+			ctx.globalAlpha = 1;
+			requestAnimationFrame(tick);
+		}
+
+		// 开场连环烟花
+		function celebrate() {
+			burst(W * 0.25, H * 0.3, { count: 80, power: 11 });
+			setTimeout(function () { burst(W * 0.75, H * 0.25, { count: 80, power: 11 }); }, 350);
+			setTimeout(function () { burst(W * 0.5, H * 0.4, { count: 100, power: 13 }); }, 750);
+			setTimeout(function () { burst(W * 0.35, H * 0.6, { count: 60, power: 9, hearts: true }); }, 1150);
+			setTimeout(function () { burst(W * 0.65, H * 0.6, { count: 60, power: 9, hearts: true }); }, 1450);
+		}
+
+		/* ---------- 爱心照片矩阵 ---------- */
+		var heart = document.getElementById('heart');
+		var cells = [];
+
+		function buildHeart() {
+			var idx = 0;
+			for (var r = 0; r < HEART_MAP.length; r++) {
+				for (var c = 0; c < 7; c++) {
+					if (HEART_MAP[r][c] !== '1') continue;
+					var photo = PHOTO_LIST[idx % PHOTO_LIST.length];
+
+					var cell = document.createElement('div');
+					cell.className = 'cell';
+					cell.style.gridRow = (r + 1);
+					cell.style.gridColumn = (c + 1);
+
+					if (photo === HERO) cell.classList.add('hero');
+
+					var img = document.createElement('img');
+					img.src = 'photos/' + photo;
+					img.alt = '我们的照片';
+					img.loading = 'eager';
+					cell.appendChild(img);
+
+					(function (index) {
+						cell.addEventListener('click', function () { openLightbox(index); });
+					})(idx);
+
+					heart.appendChild(cell);
+					cells.push({ el: cell, photo: photo });
+					idx++;
+				}
+			}
+		}
+
+		/* ---------- 小屏缩放 ---------- */
+		function fitHeart() {
+			var scale = Math.min(1, (window.innerWidth - 40) / 790, (window.innerHeight - 170) / 570);
+			heart.style.zoom = scale > 0 ? scale : 1;
+		}
+
+		/* ---------- 散落 → 聚成爱心 ---------- */
+		function assemble() {
+			var delays = [];
+			for (var i = 0; i < cells.length; i++) delays.push(i);
+			for (var i = delays.length - 1; i > 0; i--) {
+				var j = Math.floor(Math.random() * (i + 1));
+				var tmp = delays[i]; delays[i] = delays[j]; delays[j] = tmp;
+			}
+
+			var vw = window.innerWidth, vh = window.innerHeight;
+
+			cells.forEach(function (cell) {
+				var el = cell.el;
+				var rx = (Math.random() * 2 - 1) * vw * 0.42;
+				var ry = (Math.random() * 2 - 1) * vh * 0.42;
+				var rr = (Math.random() * 2 - 1) * 200;
+				el.style.transition = 'none';
+				el.style.transform = 'translate(' + rx + 'px,' + ry + 'px) rotate(' + rr + 'deg) scale(0.35)';
+				el.style.opacity = '0';
+			});
+
+			void heart.offsetWidth;
+
+			cells.forEach(function (cell, i) {
+				var el = cell.el;
+				var delay = delays[i] * 0.07 + 0.15;
+				el.style.transition =
+					'transform 1s cubic-bezier(.34,1.56,.64,1) ' + delay + 's,' +
+					'opacity .45s ease ' + delay + 's';
+				el.style.transform = 'none';
+				el.style.opacity = '1';
+			});
+
+			var total = 0.15 + cells.length * 0.07 + 1.1;
+			setTimeout(function () {
+				heart.classList.add('assembled');
+				document.getElementById('hint').classList.add('show');
+				// 拼完放大庆祝
+				burst(window.innerWidth / 2, window.innerHeight / 2, { count: 120, power: 14, hearts: true });
+			}, total * 1000);
+		}
+
+		/* ---------- 情话灯箱 ---------- */
+		var lb = document.getElementById('lightbox');
+		var lbImg = document.getElementById('lbImg');
+		var lbWhisper = document.getElementById('lbWhisper');
+		var lbNo = document.getElementById('lbNo');
+		var lbIdx = 0;
+
+		// ---------- 刮刮卡 + 贴纸 + 观看次数彩蛋 ----------
+		var scratchCv = document.getElementById('scratch');
+		var sctx = scratchCv.getContext('2d', { willReadFrequently: true });
+		var stickerLayer = document.getElementById('stickerLayer');
+		var revealed = false;
+		var scratching = false;
+		var moveCount = 0;
+		var viewCount = 1;
+		var whisperText = '';
+		var lbGen = 0;   // 代际计数，防止切换照片时旧的打字机串台
+
+		function openLightbox(i) {
+			lbGen++;
+			lbIdx = (i + cells.length) % cells.length;
+			var photo = cells[lbIdx].photo;
+			whisperText = '「 ' + WHISPERS[lbIdx % WHISPERS.length] + ' 」';
+
+			lbImg.onload = null;
+			lbImg.src = 'photos/' + photo;
+			lbWhisper.textContent = '';
+			stickerLayer.innerHTML = '';
+			revealed = false;
+			scratching = false;
+			moveCount = 0;
+
+			// 观看次数彩蛋（localStorage 记录每张照片点开几次）
+			viewCount = bumpViews(photo);
+			lbNo.textContent = '第 ' + (lbIdx + 1) + ' 张 · 我们的故事';
+			document.getElementById('lbReveal').style.display = '';
+
+			lb.classList.add('show');
+			// 打开灯箱撒一撮小彩带
+			burst(window.innerWidth / 2, window.innerHeight * 0.3, { count: 30, power: 7, hearts: true });
+
+			// 等照片渲染出来再铺刮刮卡
+			var mySrc = lbImg.src;
+			var gen = lbGen;
+			var setup = function () {
+				if (gen === lbGen && lb.classList.contains('show')) initScratch();
+			};
+			if (lbImg.complete && lbImg.naturalWidth) setup();
+			else lbImg.onload = setup;
+		}
+
+		function bumpViews(photo) {
+			try {
+				var k = 'love_views_' + photo;
+				var n = (parseInt(localStorage.getItem(k), 10) || 0) + 1;
+				localStorage.setItem(k, n);
+				return n;
+			} catch (e) { return 1; }
+		}
+
+		// 在照片上铺一层"奶油雾"，用鼠标/手指刮开
+		function initScratch() {
+			// 用 offset 尺寸（不受卡片弹出动画的缩放影响）
+			var w = lbImg.offsetWidth, h = lbImg.offsetHeight;
+			if (!w || !h) return;
+			var dpr = window.devicePixelRatio || 1;
+			scratchCv.width = Math.round(w * dpr);
+			scratchCv.height = Math.round(h * dpr);
+			scratchCv.style.width = w + 'px';
+			scratchCv.style.height = h + 'px';
+			scratchCv.style.display = 'block';
+			scratchCv.style.opacity = '1';
+			scratchCv.style.pointerEvents = 'auto';
+			sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			sctx.globalCompositeOperation = 'source-over';
+			sctx.clearRect(0, 0, w, h);
+
+			var g = sctx.createLinearGradient(0, 0, w, h);
+			g.addColorStop(0, '#ffd9e6');
+			g.addColorStop(0.5, '#ffeecf');
+			g.addColorStop(1, '#ffd0e4');
+			sctx.fillStyle = g;
+			sctx.fillRect(0, 0, w, h);
+
+			// 碎爱心装饰
+			sctx.globalAlpha = 0.35;
+			sctx.font = '24px serif';
+			for (var i = 0; i < 26; i++) {
+				sctx.fillText(Math.random() < 0.5 ? '💕' : '❤',
+					Math.random() * Math.max(1, w - 26),
+					Math.random() * Math.max(1, h - 26));
+			}
+			sctx.globalAlpha = 1;
+
+			sctx.textAlign = 'center';
+			sctx.fillStyle = '#d64570';
+			sctx.font = 'bold 21px "PingFang SC","Microsoft YaHei",sans-serif';
+			sctx.fillText('用手指刮开，有惊喜', w / 2, h / 2 - 4);
+			sctx.fillStyle = '#c98da8';
+			sctx.font = '14px "PingFang SC","Microsoft YaHei",sans-serif';
+			sctx.fillText('～ 划一划 💕 ～', w / 2, h / 2 + 24);
+		}
+
+		function scratchAt(e) {
+			if (revealed) return;
+			var rect = scratchCv.getBoundingClientRect();
+			var x = e.clientX - rect.left;
+			var y = e.clientY - rect.top;
+			sctx.globalCompositeOperation = 'destination-out';
+			sctx.beginPath();
+			sctx.arc(x, y, 26, 0, Math.PI * 2);
+			sctx.fill();
+			sctx.globalCompositeOperation = 'source-over';
+			if (++moveCount % 12 === 0) checkProgress();
+		}
+
+		// 采样透明像素比例，刮开超过 45% 就自动揭晓
+		function checkProgress() {
+			if (revealed || !scratchCv.width) return;
+			try {
+				var d = sctx.getImageData(0, 0, scratchCv.width, scratchCv.height).data;
+				var clear = 0, total = 0;
+				for (var i = 3; i < d.length; i += 64) {
+					total++;
+					if (d[i] < 40) clear++;
+				}
+				if (total && clear / total > 0.45) revealPhoto();
+			} catch (e) { /* 采样失败就等手动揭晓 */ }
+		}
+
+		function revealPhoto() {
+			if (revealed) return;
+			revealed = true;
+			scratchCv.style.opacity = '0';
+			scratchCv.style.pointerEvents = 'none';
+			document.getElementById('lbReveal').style.display = 'none';
+
+			// 悄悄话打字机
+			var gen = lbGen;
+			var t = 0;
+			(function type() {
+				if (gen !== lbGen || !revealed) return;
+				lbWhisper.textContent = whisperText.slice(0, t);
+				if (t++ <= whisperText.length) setTimeout(type, 55);
+			})();
+
+			// 观看次数彩蛋
+			lbNo.textContent = viewCount > 1
+				? '第 ' + (lbIdx + 1) + ' 张 · 这张你已经看过 ' + viewCount + ' 次了 ❤'
+				: '第 ' + (lbIdx + 1) + ' 张 · 我们的故事';
+
+			// 刮开完成，放小烟花
+			var r = lbImg.getBoundingClientRect();
+			burst(r.left + r.width / 2, r.top + r.height / 2, { count: 45, power: 9, hearts: true });
+		}
+
+		scratchCv.addEventListener('pointerdown', function (e) {
+			if (revealed) return;
+			scratching = true;
+			try { scratchCv.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件无真实指针 */ }
+			scratchAt(e);
+		});
+		scratchCv.addEventListener('pointermove', function (e) {
+			if (scratching) scratchAt(e);
+		});
+		scratchCv.addEventListener('pointerup', function () { scratching = false; checkProgress(); });
+		scratchCv.addEventListener('pointercancel', function () { scratching = false; });
+
+		document.getElementById('lbReveal').addEventListener('click', function () {
+			revealPhoto();
+		});
+
+		// ---------- 贴纸：点按钮加一张，拖着随便贴 ----------
+		document.querySelectorAll('.sticker-btn').forEach(function (btn) {
+			btn.addEventListener('click', function () { addSticker(btn.dataset.e); });
+		});
+		document.getElementById('stickerClear').addEventListener('click', function () {
+			stickerLayer.innerHTML = '';
+		});
+
+		function addSticker(emoji) {
+			if (!lb.classList.contains('show')) return;
+			if (stickerLayer.children.length >= 12) return;
+			var s = document.createElement('span');
+			s.className = 'sticker';
+			s.textContent = emoji;
+			var sr = stickerLayer.getBoundingClientRect();
+			s.style.left = (10 + Math.random() * Math.max(10, sr.width - 60)) + 'px';
+			s.style.top = (10 + Math.random() * Math.max(10, sr.height - 60)) + 'px';
+			stickerLayer.appendChild(s);
+			makeDraggable(s);
+		}
+
+		function makeDraggable(s) {
+			s.addEventListener('pointerdown', function (e) {
+				e.preventDefault();
+				e.stopPropagation();
+				s.setPointerCapture(e.pointerId);
+				s.classList.add('dragging');
+				var base = stickerLayer.getBoundingClientRect();
+				var ox = e.clientX - s.getBoundingClientRect().left;
+				var oy = e.clientY - s.getBoundingClientRect().top;
+
+				function mv(ev) {
+					s.style.left = (ev.clientX - base.left - ox) + 'px';
+					s.style.top = (ev.clientY - base.top - oy) + 'px';
+				}
+				function up() {
+					s.classList.remove('dragging');
+					s.removeEventListener('pointermove', mv);
+					s.removeEventListener('pointerup', up);
+				}
+				s.addEventListener('pointermove', mv);
+				s.addEventListener('pointerup', up);
+			});
+		}
+
+		function closeLightbox() { lb.classList.remove('show'); }
+
+		document.getElementById('lbClose').addEventListener('click', closeLightbox);
+		document.getElementById('lbPrev').addEventListener('click', function (e) { e.stopPropagation(); openLightbox(lbIdx - 1); });
+		document.getElementById('lbNext').addEventListener('click', function (e) { e.stopPropagation(); openLightbox(lbIdx + 1); });
+		lb.addEventListener('click', function (e) { if (e.target === lb) closeLightbox(); });
+
+		/* ---------- 点击空白处冒爱心 ---------- */
+		document.addEventListener('click', function (e) {
+			if (e.target.closest('.cell, #lightbox, #letterModal, #envelopeBtn, #cover, button, a')) return;
+			burst(e.clientX, e.clientY, { count: 14, power: 6, hearts: true });
+		});
+
+		/* ---------- 信封 ---------- */
+		var letterModal = document.getElementById('letterModal');
+		document.getElementById('envelopeBtn').addEventListener('click', function () {
+			letterModal.classList.add('show');
+		});
+		document.getElementById('letterClose').addEventListener('click', function () {
+			letterModal.classList.remove('show');
+		});
+		letterModal.addEventListener('click', function (e) {
+			if (e.target === letterModal) letterModal.classList.remove('show');
+		});
+
+		/* ---------- 键盘 ---------- */
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape') {
+				closeLightbox();
+				letterModal.classList.remove('show');
+			}
+			if (lb.classList.contains('show')) {
+				if (e.key === 'ArrowLeft') openLightbox(lbIdx - 1);
+				if (e.key === 'ArrowRight') openLightbox(lbIdx + 1);
+			}
+		});
+
+		/* ---------- 情话小册（独立小界面：聊天气泡逐句出现） ---------- */
+		var notebook = document.getElementById('notebook');
+		var nbBubbles = document.getElementById('nbBubbles');
+		var nbTimers = [];
+
+		function splitSentences(text) {
+			return text.split(/(?<=[。！？])/).filter(function (s) { return s.trim(); });
+		}
+
+		function fillBubbles(all) {
+			nbTimers.forEach(clearTimeout);
+			nbTimers = [];
+			nbBubbles.innerHTML = '';
+			var sents = splitSentences(SCROLL_TEXT);
+			sents.forEach(function (s, i) {
+				var add = function () {
+					if (!notebook.classList.contains('show')) return;
+					var b = document.createElement('div');
+					b.className = 'nb-bubble';
+					b.textContent = s;
+					nbBubbles.appendChild(b);
+					nbBubbles.scrollTop = nbBubbles.scrollHeight;
+				};
+				if (all) add();
+				else nbTimers.push(setTimeout(add, 400 + i * 950));
+			});
+		}
+
+		function openNotebook() {
+			notebook.classList.add('show');
+			fillBubbles(false);
+		}
+
+		document.getElementById('notebookBtn').addEventListener('click', openNotebook);
+		document.getElementById('nbClose').addEventListener('click', function () {
+			notebook.classList.remove('show');
+			nbTimers.forEach(clearTimeout);
+		});
+		document.getElementById('nbAll').addEventListener('click', function () { fillBubbles(true); });
+		notebook.addEventListener('click', function (e) {
+			if (e.target === notebook) {
+				notebook.classList.remove('show');
+				nbTimers.forEach(clearTimeout);
+			}
+		});
+
+		/* ---------- 结束仪式：无数弹窗 → 最后一句定格 ---------- */
+		var finale = document.getElementById('finale');
+		var finalePopups = document.getElementById('finalePopups');
+		var finaleFinal = document.getElementById('finaleFinal');
+		var finaleTimers = [];
+
+		var FINALE_SENT = '谢谢你的出现，让我觉得这个世界很美好，而你本身就是一个很好的人，你的真诚、善良、耐心，我细数珍贵 ❤';
+		var FINALE_PHRASES = [
+			'谢谢你的出现', '这个世界很美好', '你本身就是很好的人',
+			'真诚 · 善良 · 耐心', '我细数珍贵', '年年有我', '岁岁有你',
+			'我会一直在你身后', '你是我最坚强的后盾', '我的糖都给你',
+			'睡不着记得告诉我', '我来给你讲故事', '天气冷了记得添衣',
+			'你是我世界里的灯塔', '不许哭，会心疼', '我的偏爱和例外都是你',
+			'我们来日方长', '留在身边的人一直是你', '给老婆的一封信',
+			'你走你的路，我走有你的路', '遇见你是最幸运的事', '一辈子不分开'
+		];
+
+		function startFinale() {
+			finale.classList.add('show');
+			finaleFinal.classList.remove('show');
+			finalePopups.innerHTML = '';
+			finaleTimers.forEach(clearTimeout);
+			finaleTimers = [];
+
+			var W = window.innerWidth, H = window.innerHeight;
+			var n = 26;
+			for (var i = 0; i < n; i++) {
+				(function (i) {
+					finaleTimers.push(setTimeout(function () {
+						var p = document.createElement('div');
+						p.className = 'finale-popup';
+						p.style.left = Math.max(4, Math.random() * (W - 250)) + 'px';
+						p.style.top = Math.max(4, Math.random() * (H - 170)) + 'px';
+						p.style.setProperty('--rot', ((Math.random() * 16) - 8).toFixed(1) + 'deg');
+						// 每 5 个里塞一句完整收尾句，其余是短句
+						var phrase = (i % 5 === 4) ? FINALE_SENT : FINALE_PHRASES[i % FINALE_PHRASES.length];
+						p.innerHTML = '<div class="fp-bar"><span>💌 给老婆</span><span class="x">×</span></div>' +
+							'<div class="fp-body"></div>';
+						p.querySelector('.fp-body').textContent = phrase;
+						finalePopups.appendChild(p);
+					}, 300 + i * 110));
+				})(i);
+			}
+
+			// 全部弹完 → 集体飞走 → 大卡片定格
+			finaleTimers.push(setTimeout(function () {
+				var ps = finalePopups.querySelectorAll('.finale-popup');
+				for (var k = 0; k < ps.length; k++) ps[k].classList.add('bye');
+				finaleFinal.classList.add('show');
+			}, 300 + n * 110 + 2400));
+		}
+
+		document.getElementById('finaleBtn').addEventListener('click', startFinale);
+		document.getElementById('letterFinale').addEventListener('click', function () {
+			letterModal.classList.remove('show');
+			setTimeout(startFinale, 500);
+		});
+		document.getElementById('ffStayBtn').addEventListener('click', function () {
+			finale.classList.remove('show');
+			finaleTimers.forEach(clearTimeout);
+			finalePopups.innerHTML = '';
+		});
+		document.getElementById('ffCloseBtn').addEventListener('click', function () {
+			window.close();
+			setTimeout(function () {
+				document.getElementById('ffTip').style.display = 'block';
+			}, 350);
+		});
+		// Esc 也能退出结束仪式
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' && finale.classList.contains('show')) {
+				finale.classList.remove('show');
+				finaleTimers.forEach(clearTimeout);
+				finalePopups.innerHTML = '';
+			}
+		});
+
+		/* ---------- 启动 ---------- */
+		buildHeart();
+		resize();
+		tick();
+
+		function start() {
+			if (cover.classList.contains('hide')) return;
+			cover.classList.add('hide');
+
+			// 背景音乐
+			var bgm = document.getElementById('bgm');
+			if (bgm) bgm.play().catch(function () {});
+
+			// 顶部横幅
+			document.getElementById('topBanner').classList.add('show');
+
+			// 开场烟花彩带
+			celebrate();
+
+			setTimeout(assemble, 500);
+			setTimeout(function () {
+				document.getElementById('envelopeBtn').classList.add('show');
+				document.getElementById('notebookBtn').classList.add('show');
+				document.getElementById('finaleBtn').classList.add('show');
+			}, 1600);
+		}
+		cover.addEventListener('click', start);
+	</script>
+</body>
+
+</html>
