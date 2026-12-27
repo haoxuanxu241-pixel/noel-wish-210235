@@ -97,19 +97,27 @@
 	border: 2px solid #ffd76e;
 }
 
-/* ===== 圣诞老人（Fluent Emoji 3D）===== */
+/* ===== 圣诞老人（OpenMoji 全身版 · 更大 + 金色光环）===== */
 #xmSanta {
 	position: fixed;
-	right: clamp(14px, 12vw, 220px);
-	bottom: 7%;
-	width: clamp(115px, 14vw, 185px);
+	right: clamp(4px, 6vw, 120px);
+	bottom: 3%;
+	width: clamp(175px, 30vw, 340px);
 	z-index: 4;
 	pointer-events: none;
 	opacity: 0;
-	transform: translateY(46px) scale(0.65);
+	transform: translateY(50px) scale(0.6);
 	transition: opacity 0.9s ease, transform 0.9s cubic-bezier(.34, 1.56, .64, 1);
-	filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.55))
-		drop-shadow(0 0 26px rgba(255, 205, 110, 0.4));
+	filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.6))
+		drop-shadow(0 0 36px rgba(255, 210, 110, 0.5));
+}
+#xmSanta::before {
+	content: "";
+	position: absolute;
+	inset: -16% -12%;
+	z-index: -1;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgba(255, 228, 160, 0.3), rgba(255, 228, 160, 0));
 }
 #xmSanta.on {
 	opacity: 1;
@@ -122,8 +130,69 @@
 	animation: santaIdle 2.8s ease-in-out 1s infinite;
 }
 @keyframes santaIdle {
-	0%, 100% { transform: translateY(0) rotate(-2.5deg); }
-	50% { transform: translateY(-12px) rotate(2.5deg); }
+	0%, 100% { transform: translateY(0) rotate(-2deg); }
+	50% { transform: translateY(-14px) rotate(2deg); }
+}
+
+/* ===== 星光点点：满天繁星 + 流星 ===== */
+#starfield {
+	position: fixed;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+	overflow: hidden;
+}
+.xm-star-dot {
+	position: absolute;
+	border-radius: 50%;
+	background: #ffffff;
+	animation: starTwinkle var(--t, 3s) ease-in-out var(--d, 0s) infinite;
+}
+.xm-star-dot.gold {
+	background: #ffe9a8;
+	box-shadow: 0 0 6px #ffd76e;
+}
+.xm-star-dot.blue {
+	background: #bfe3ff;
+	box-shadow: 0 0 6px #9fd0ff;
+}
+.xm-star-big {
+	position: absolute;
+	color: #ffe9a8;
+	text-shadow: 0 0 10px rgba(255, 220, 130, 0.95), 0 0 24px rgba(255, 200, 90, 0.55);
+	animation: starTwinkle var(--t, 3s) ease-in-out var(--d, 0s) infinite;
+	line-height: 1;
+}
+@keyframes starTwinkle {
+	0%, 100% { opacity: 0.15; transform: scale(0.7); }
+	50% { opacity: 1; transform: scale(1.2); }
+}
+.xm-shoot {
+	position: absolute;
+	width: 130px;
+	height: 2px;
+	border-radius: 2px;
+	background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+	transform: rotate(-16deg);
+	opacity: 0;
+	animation: shootBy 9s linear infinite;
+}
+.xm-shoot::after {
+	content: "";
+	position: absolute;
+	right: -2px;
+	top: -2.5px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 0 10px #ffffff, 0 0 22px #9fd0ff;
+}
+@keyframes shootBy {
+	0% { opacity: 0; transform: translate(0, 0) rotate(-16deg); }
+	2% { opacity: 1; }
+	16% { opacity: 1; transform: translate(-52vw, 32vh) rotate(-16deg); }
+	21%, 100% { opacity: 0; transform: translate(-58vw, 36vh) rotate(-16deg); }
 }
 </style>
 </head>
@@ -139,7 +208,7 @@
   <div class="vignette"></div>
 
   <!-- ============ 圣诞老人（树旁打招呼） ============ -->
-  <div id="xmSanta"><img src="santa.png" alt="圣诞老人"></div>
+  <div id="xmSanta"><img src="santa.svg" alt="圣诞老人"></div>
 
   <!-- ============ 顶栏 ============ -->
   <header class="topbar">
@@ -534,6 +603,43 @@
 	setTimeout(function () {
 		document.getElementById('xmSanta').classList.add('on');
 	}, 4200);
+
+	/* ---- 星光点点：满天繁星 + 大颗装饰星 + 流星 ---- */
+	var sky = document.createElement('div');
+	sky.id = 'starfield';
+	document.body.appendChild(sky);
+
+	// 小星星（白色 / 金色 / 冰蓝，随机闪烁周期）
+	for (var si = 0; si < 85; si++) {
+		var dot = document.createElement('i');
+		var r = Math.random();
+		dot.className = 'xm-star-dot' + (r < 0.18 ? ' gold' : r < 0.34 ? ' blue' : '');
+		var sz = (1.5 + Math.random() * 2.5).toFixed(1);
+		dot.style.cssText = 'left:' + (Math.random() * 100).toFixed(2) + '%;top:' +
+			(Math.random() * 100).toFixed(2) + '%;width:' + sz + 'px;height:' + sz +
+			'px;--t:' + (2 + Math.random() * 3).toFixed(2) + 's;--d:' + (Math.random() * 4).toFixed(2) + 's';
+		sky.appendChild(dot);
+	}
+
+	// 大颗四角星 ✦ ✧
+	for (var bi = 0; bi < 8; bi++) {
+		var big = document.createElement('i');
+		big.className = 'xm-star-big';
+		big.textContent = Math.random() < 0.5 ? '✦' : '✧';
+		big.style.cssText = 'left:' + (4 + Math.random() * 92).toFixed(1) + '%;top:' +
+			(Math.random() * 68).toFixed(1) + '%;font-size:' + (13 + Math.random() * 15).toFixed(0) +
+			'px;--t:' + (2.5 + Math.random() * 3).toFixed(1) + 's;--d:' + (Math.random() * 3).toFixed(1) + 's';
+		sky.appendChild(big);
+	}
+
+	// 流星（每 9 秒划过一道，3 道错峰）
+	for (var shi = 0; shi < 3; shi++) {
+		var sh = document.createElement('i');
+		sh.className = 'xm-shoot';
+		sh.style.cssText = 'right:' + (4 + Math.random() * 42).toFixed(0) + '%;top:' +
+			(Math.random() * 34).toFixed(0) + '%;animation-delay:' + (shi * 3 + Math.random() * 2).toFixed(1) + 's';
+		sky.appendChild(sh);
+	}
 
 	document.getElementById('xmTake').addEventListener('click', function () {
 		card.classList.remove('show');

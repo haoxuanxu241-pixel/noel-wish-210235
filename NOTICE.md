@@ -32,9 +32,9 @@
 
 上述第三方组件的原始版权声明与许可条款仍然有效。本项目自己的源代码采用 [MIT License](./LICENSE)。
 
-## Fluent Emoji（圣诞老人素材 santa.png）
+## OpenMoji（圣诞老人素材 santa.svg）
 
-- **来源**：[microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji) · Santa claus / Default / 3D
-- **许可**：MIT License
-- **版权**：Copyright © Microsoft Corporation
-- **主页**：https://github.com/microsoft/fluentui-emoji
+- **来源**：[hfg-gmuend/openmoji](https://github.com/hfg-gmuend/openmoji) · emoji U+1F385 · color SVG
+- **许可**：CC BY-SA 4.0
+- **版权**：Copyright © OpenMoji contributors
+- **主页**：https://openmoji.org
